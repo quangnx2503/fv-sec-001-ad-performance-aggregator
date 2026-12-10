@@ -1,0 +1,45 @@
+Ad Performance Aggregator - 1 GB benchmark
+Date: 2026-12-10
+Git commit: none (repository has no commits yet)
+JAR: target/ad-aggregator.jar, 33789 bytes, sha256 456b2b691627ea8c75d461adc75018148ae689f43c385fa90f0d6ca6df2924f8
+     (built with ./mvnw -q clean package -DskipTests; ./mvnw test: 215 tests, 0 failures)
+
+== Environment ==
+java : openjdk version "21.0.2" 2024-01-16 (OpenJDK 64-Bit Server VM, build 21.0.2+13-58)
+cpu  : Intel(R) Core(TM) i5-8300H CPU @ 2.30GHz, 4 cores / 8 logical processors
+ram  : 15.8 GB
+os   : Microsoft Windows 11 Pro 10.0.26300
+input: data/ad_data.csv, 1043304870 bytes, 26843544 data rows
+load : normal desktop session (IDE open); no other benchmark running
+
+== Command ==
+java -Xms128m -Xmx256m -jar target/ad-aggregator.jar --input data/ad_data.csv --output results/
+(threads1 row adds: --threads 1)
+
+== Method ==
+wall_ms     : PowerShell Stopwatch around Start-Process, includes JVM start-up and shutdown
+app_ms      : the app's own "Processed ... in N ms" line (read + parse + aggregate)
+peak_rss_mb : Process.PeakWorkingSet64 (OS peak working set), polled every 20 ms until exit
+peak_heap_mb: the app's "Peak heap" line (sum of MemoryPoolMXBean peak usage)
+One untimed warm-up run (OS file cache warm), then 3 timed runs, then 1 single-threaded run.
+
+== Runs ==
+run       exit  wall_ms  app_ms  peak_rss_mb  peak_heap_mb  rows      malformed
+warmup    0     1489     1314    120.0        45.0          26843544  0
+run1      0     1777     1603    119.8        46.0          26843544  0
+run2      0     1645     1476    119.8        45.0          26843544  0
+run3      0     1578     1408    120.3        46.0          26843544  0
+threads1  0     5195     4993    61.2         8.0           26843544  0
+
+== Summary (timed runs 1-3, 8 threads) ==
+            min     median  max
+wall_ms     1578    1645    1777
+app_ms      1408    1476    1603
+peak_rss_mb 119.8   119.8   120.3
+peak_heap_mb 45.0   46.0    46.0
+
+Parallel speed-up (app_ms median vs threads1): 4993 / 1476 = 3.38x
+
+== Output verification ==
+results/top10_ctr.csv and results/top10_cpa.csv were byte-identical between --threads 1 and 8 threads,
+and matched an independent ground-truth recomputation of per-campaign totals (profile_totals.txt).

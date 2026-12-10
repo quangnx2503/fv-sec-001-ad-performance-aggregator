@@ -1,0 +1,11 @@
+data/
+target/
+results/
+benchmarks/
+doc/
+.git/
+.idea/
+.vscode/
+.claude/
+*.zip
+*.gz
